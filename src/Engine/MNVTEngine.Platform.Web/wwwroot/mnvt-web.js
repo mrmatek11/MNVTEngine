@@ -26,7 +26,9 @@ export function init(canvasId, keyCodes) {
     const button = b => b === 0 ? 0 : b === 2 ? 1 : b === 1 ? 2 : -1;
     const at = e => { const r = canvas.getBoundingClientRect(); push(6, Math.round((e.clientX - r.left) * 64), Math.round((e.clientY - r.top) * 64)); };
     canvas.addEventListener('pointerdown', e => { at(e); const b = button(e.button); if (b >= 0) push(4, b, 0); canvas.setPointerCapture(e.pointerId); canvas.focus(); });
-    canvas.addEventListener('pointerup', e => { at(e); const b = button(e.button); if (b >= 0) push(5, b, 0); });
+    const up = e => { at(e); const b = button(e.button); if (b >= 0) push(5, b, 0); };
+    canvas.addEventListener('pointerup', up);
+    canvas.addEventListener('pointercancel', up); // a touch the browser took over (a system gesture) is released too
     canvas.addEventListener('pointermove', at);
     canvas.addEventListener('contextmenu', e => e.preventDefault());
     canvas.addEventListener('wheel', e => {

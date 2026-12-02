@@ -39,6 +39,15 @@ jobs:
         run: scripts\mnvt.cmd build samples/${{ inputs.sample }} --target web --output Builds/web
 
       # Pages serves files without a MIME type for .mnvtpack and blocks nothing else the site needs.
+      # On-screen buttons for phones (left, right, jump, pause), a demo-only page script.
+      - name: Touch buttons
+        shell: bash
+        run: |
+          cp .github/web-demo/touch-keys.js Builds/web/
+          sed -i 's#</body>#  <script src="touch-keys.js"></script>
+</body>#' Builds/web/index.html
+          grep -q touch-keys.js Builds/web/index.html
+
       - name: No Jekyll
         shell: bash
         run: touch Builds/web/.nojekyll
