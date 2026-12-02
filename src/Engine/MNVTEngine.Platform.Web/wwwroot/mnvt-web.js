@@ -1,32 +1,43 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-12-02.
 //
 // The browser side of WebWindow (C#): DOM events queue here and WebWindow drains them once per frame (WebEvents.cs
 // lists the layout); requestAnimationFrame drives the frame loop.
 
-let canvas, keys = new Map(), queue = [], pasted = null, running = false;
+let canvas, textInput, wantsText = false, keys = new Map(), queue = [], pasted = null, running = false;
 
 const push = (...words) => { queue.push(...words); };
 
 export function init(canvasId, keyCodes) {
     canvas = document.getElementById(canvasId);
     if (!canvas) return false;
+    // Phone keyboards open only for a focused input, and only from a touch's own event: focus() in pointerup.
+    textInput = document.createElement('input');
+    Object.assign(textInput, { type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: false, ariaHidden: 'true' });
+    textInput.setAttribute('autocorrect', 'off');
+    textInput.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:16px;pointer-events:none'; // 16px: Safari zooms smaller fields
+    document.body.appendChild(textInput);
     keyCodes.forEach((code, i) => { if (code) keys.set(code, i); });
     const gameKey = e => !e.ctrlKey && !e.metaKey && !['F5', 'F11', 'F12'].includes(e.code);
     window.addEventListener('keydown', e => {
-        const key = keys.get(e.code);
+        const key = keys.get(e.code || e.key); // soft keyboards often leave code empty: Backspace and Enter still match by key
         if (key !== undefined) push(1, key, 0);
         if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) push(3, e.key.codePointAt(0), 0);
         if (gameKey(e)) e.preventDefault(); // no page scrolling or focus moves; Ctrl+C/V still reach copy and paste
     });
-    window.addEventListener('keyup', e => { const key = keys.get(e.code); if (key !== undefined) push(2, key, 0); });
+    window.addEventListener('keyup', e => { const key = keys.get(e.code || e.key); if (key !== undefined) push(2, key, 0); });
     window.addEventListener('blur', () => push(8, 0, 0));
     window.addEventListener('paste', e => { pasted = e.clipboardData ? e.clipboardData.getData('text') : null; });
     const button = b => b === 0 ? 0 : b === 2 ? 1 : b === 1 ? 2 : -1;
     const at = e => { const r = canvas.getBoundingClientRect(); push(6, Math.round((e.clientX - r.left) * 64), Math.round((e.clientY - r.top) * 64)); };
     canvas.addEventListener('pointerdown', e => { at(e); const b = button(e.button); if (b >= 0) push(4, b, 0); canvas.setPointerCapture(e.pointerId); canvas.focus(); });
-    const up = e => { at(e); const b = button(e.button); if (b >= 0) push(5, b, 0); };
+    const up = e => {
+        at(e);
+        if (e.pointerType !== 'mouse' && e.type === 'pointerup') { if (wantsText) textInput.focus({ preventScroll: true }); else textInput.blur(); }
+        const b = button(e.button);
+        if (b >= 0) push(5, b, 0);
+    };
     canvas.addEventListener('pointerup', up);
     canvas.addEventListener('pointercancel', up); // a touch the browser took over (a system gesture) is released too
     canvas.addEventListener('pointermove', at);
@@ -71,6 +82,11 @@ export function setFullscreen(on) {
 }
 
 export function setSize(w, h) { canvas.style.width = w + 'px'; canvas.style.height = h + 'px'; }
+
+export function setTextEntry(on) {
+    wantsText = on;
+    if (!on && document.activeElement === textInput) textInput.blur();
+}
 
 export function clipboard() { return pasted; }
 

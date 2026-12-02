@@ -63,4 +63,4 @@ Other limits:
 
 - **Memory.** The packages live in memory twice: as downloads, and in the in-memory file system.
 - **Threads.** The game runs on one thread, the page's. Code that blocks on another thread, or starts one, fails.
-- **Input.** There is no IME text composition and no on-screen keyboard.
+- **Input.** There is no IME text composition. On touch screens a tap on the canvas opens the phone keyboard while a game UI text field is focused (`InputState.TextEntry`, a hidden `<input>` focused from the tap); keys that arrive without a `code` (soft keyboards) match by `key`.

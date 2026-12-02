@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-12-02.
 
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.JavaScript;
@@ -146,6 +146,7 @@ public sealed class WebWindow : IGameWindow
             }
 
             _frames!.Run(nowMilliseconds / 1000.0);
+            WebInterop.SetTextEntry(Input.TextEntry); // set after the UI decided this frame; a tap then opens the keyboard
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

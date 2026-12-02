@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-12-02.
 
 using System.Runtime.InteropServices.JavaScript;
 using System.Runtime.Versioning;
@@ -35,6 +35,10 @@ internal static partial class WebInterop
 
     [JSImport("setSize", Module)]
     public static partial void SetSize(int width, int height);
+
+    /// <summary>A focused text field wants typing: the next touch on the canvas focuses the hidden input that opens a phone's keyboard.</summary>
+    [JSImport("setTextEntry", Module)]
+    public static partial void SetTextEntry(bool on);
 
     [JSImport("clipboard", Module)]
     public static partial string? Clipboard();
