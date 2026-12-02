@@ -43,7 +43,7 @@ jobs:
         shell: bash
         run: |
           cp .github/web-demo/touch-keys.js Builds/web/
-          sed -i 's#</body>#  <script src="touch-keys.js"></script></body>#' Builds/web/index.html
+          sed -i 's#</body>#  <script src="touch-keys.js?v=${{ github.run_number }}"></script></body>#' Builds/web/index.html
           grep -q touch-keys.js Builds/web/index.html
 
       # Pages would run Jekyll over the site and drop folders starting with _ (such as _framework).

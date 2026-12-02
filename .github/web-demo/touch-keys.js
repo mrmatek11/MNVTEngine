@@ -12,6 +12,8 @@ if (matchMedia('(pointer: coarse)').matches) {
         b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.style.background = 'rgba(255,255,255,.35)'; send('keydown'); });
         const up = () => { b.style.background = 'rgba(255,255,255,.15)'; send('keyup'); };
         b.addEventListener('pointerup', up);
+        // Safari zooms on a double tap unless the touch events themselves are cancelled; pointer events still fire.
+        ['touchstart', 'touchend'].forEach(type => b.addEventListener(type, e => e.preventDefault(), { passive: false }));
         b.addEventListener('pointercancel', up);
         document.body.appendChild(b);
     };
