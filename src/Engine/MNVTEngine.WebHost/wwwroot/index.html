@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>MNVTEngine</title>
   <style>
     html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
-    #mnvt-canvas { display: block; width: 100%; height: 100%; outline: none; }
+    #mnvt-canvas { display: block; width: 100%; height: 100%; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
     #mnvt-status { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: #ccc; font: 16px system-ui, sans-serif; pointer-events: none; white-space: pre-wrap; text-align: center; padding: 16px; }
   </style>
 </head>
