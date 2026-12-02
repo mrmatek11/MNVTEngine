@@ -31,6 +31,8 @@ export function init(canvasId, keyCodes) {
     canvas.addEventListener('pointercancel', up); // a touch the browser took over (a system gesture) is released too
     canvas.addEventListener('pointermove', at);
     canvas.addEventListener('contextmenu', e => e.preventDefault());
+    // Safari on iOS ignores user-scalable=no: its own pinch and double-tap zoom are stopped here.
+    ['gesturestart', 'gesturechange', 'dblclick'].forEach(type => document.addEventListener(type, e => e.preventDefault(), { passive: false }));
     canvas.addEventListener('wheel', e => {
         // One notch is 1, as on the desktop; up is positive.
         const scale = e.deltaMode === 1 ? 1 / 3 : e.deltaMode === 2 ? 1 : 1 / 100;
