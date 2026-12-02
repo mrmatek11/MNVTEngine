@@ -9,6 +9,12 @@ let canvas, textInput, wantsText = false, keys = new Map(), queue = [], pasted =
 
 const push = (...words) => { queue.push(...words); };
 
+/** Called from a touch's own event (Safari allows focus() only there): the phone keyboard follows the text field. */
+function syncKeyboard() {
+    if (wantsText) textInput.focus({ preventScroll: true });
+    else textInput.blur();
+}
+
 export function init(canvasId, keyCodes) {
     canvas = document.getElementById(canvasId);
     if (!canvas) return false;
@@ -34,7 +40,7 @@ export function init(canvasId, keyCodes) {
     canvas.addEventListener('pointerdown', e => { at(e); const b = button(e.button); if (b >= 0) push(4, b, 0); canvas.setPointerCapture(e.pointerId); canvas.focus(); });
     const up = e => {
         at(e);
-        if (e.pointerType !== 'mouse' && e.type === 'pointerup') { if (wantsText) textInput.focus({ preventScroll: true }); else textInput.blur(); }
+        if (e.type === 'pointerup' && e.pointerType !== 'mouse') syncKeyboard();
         const b = button(e.button);
         if (b >= 0) push(5, b, 0);
     };
@@ -85,7 +91,7 @@ export function setSize(w, h) { canvas.style.width = w + 'px'; canvas.style.heig
 
 export function setTextEntry(on) {
     wantsText = on;
-    if (!on && document.activeElement === textInput) textInput.blur();
+    if (!on) textInput.blur();
 }
 
 export function clipboard() { return pasted; }
