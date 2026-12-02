@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-12-01.
+// Part of MNVTEngine. Last modified 2026-12-02.
 
 using System.Text;
 using MNVTEngine.Modules;
@@ -51,10 +51,10 @@ public static class ModuleBootstrap
         ["world.3d"] = new("new global::MNVTEngine.World3D.Rendering.World3DModule()", ["MNVTEngine.World3D.Rendering"]),
     };
 
-    /// <summary>The browser's versions: audio has no OpenAL there (it plays silently until browser audio exists).</summary>
+    /// <summary>The browser's versions: audio plays through Web Audio, not OpenAL.</summary>
     private static readonly Dictionary<string, Entry> BrowserEntries = new(StringComparer.Ordinal)
     {
-        ["audio"] = new("new global::MNVTEngine.AudioModule(null, logger)", ["MNVTEngine.Audio"]),
+        ["audio"] = new("new global::MNVTEngine.AudioModule(global::MNVTEngine.WebHost.WebAudioOutput.CreateDevice, logger)", ["MNVTEngine.Audio"]),
     };
 
     private static Entry For(string id, bool browser) => browser && BrowserEntries.TryGetValue(id, out var entry) ? entry : Entries[id];

@@ -30,7 +30,7 @@ same generated bootstrap as the desktop host (`ModuleBootstrap`).
 - **Game code**: compiled into the host, as in ahead-of-time builds. The generated `GameComponents` registers the
   components, and DLC code is compiled in too (`content.dlcCode`). A browser cannot load assemblies the trimmer did
   not see, so there is no code loading and no hot reload. Obfuscation keeps type names for the same reason.
-- **Audio**: silent for now. The audio module runs on the silent device, and `AudioSource`s play without output.
+- **Audio**: Web Audio (`WebAudioOutput`: a `ScriptProcessorNode` the mixer renders into, on the page's one thread). The browser keeps it suspended until the first touch, click or key press; on iOS the silent switch mutes it. Voice chat and microphones are not available.
 
 ## Content and trust
 

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-12-02.
 
 using System.Xml.Linq;
 using MNVTEngine.Modules;
@@ -30,7 +30,7 @@ public sealed class WebExportTests : IDisposable
         var aot = new AotInput("// components", @"C:\Work\Game.Scripts.dll", ["MNVTEngine.Audio", "MNVTEngine.Audio.OpenAL", "MNVTEngine.Graphics.Vulkan", "Newtonsoft.Json"], NativeAot: false);
         var props = XDocument.Parse(ModuleBootstrap.Props(resolution, @"C:\Work\ModuleBootstrap.g.cs", aot, @"C:\Work\GameComponents.g.cs", browser: true));
 
-        Assert.Contains("new global::MNVTEngine.AudioModule(null, logger)", source, StringComparison.Ordinal);
+        Assert.Contains("new global::MNVTEngine.AudioModule(global::MNVTEngine.WebHost.WebAudioOutput.CreateDevice, logger)", source, StringComparison.Ordinal);
         Assert.DoesNotContain("OpenAL", source, StringComparison.Ordinal);
         Assert.DoesNotContain(props.Descendants("ProjectReference"), r => ((string)r.Attribute("Include")!).Contains("OpenAL", StringComparison.Ordinal) || ((string)r.Attribute("Include")!).Contains("Voice", StringComparison.Ordinal));
         Assert.Equal(["MNVTEngine.Audio", "Newtonsoft.Json"], props.Descendants("TrimmerRootAssembly").Select(r => (string)r.Attribute("Include")!));
