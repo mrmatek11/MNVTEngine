@@ -38,7 +38,7 @@ public static class WebExport
     /// <summary>Assemblies of the game's modules that the browser host does not contain, so they are not trimming roots.</summary>
     public static IReadOnlySet<string> DesktopOnlyAssemblies { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
-        "MNVTEngine.Audio.OpenAL", "MNVTEngine.Audio.Voice", "MNVTEngine.GameAssemblies", "MNVTEngine.Graphics.Vulkan",
+        "MNVTEngine.Audio.OpenAL", "MNVTEngine.GameAssemblies", "MNVTEngine.Graphics.Vulkan",
         "MNVTEngine.Graphics.Vulkan.ShaderCompiler", "MNVTEngine.Security", "System.Security.Cryptography.ProtectedData",
     };
 
