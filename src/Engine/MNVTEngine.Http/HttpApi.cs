@@ -21,7 +21,7 @@ public sealed class HttpApi : IDisposable
     private readonly List<Func<HttpResponse, ValueTask>> _responseInterceptors = [];
 
     public HttpApi(HttpOptions? options = null)
-        : this(options, new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(2), AutomaticDecompression = DecompressionMethods.All })
+        : this(options, OperatingSystem.IsBrowser() ? new HttpClientHandler() : new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(2), AutomaticDecompression = DecompressionMethods.All })
     {
     }
 
