@@ -61,3 +61,66 @@ export function storageSet(key, value) {
 }
 
 export function storageRemove(key) { localStorage.removeItem(key); }
+
+// Microphone (WebAudioCapture.cs): its own context at the rate voice chat asks for; samples wait as 16-bit chunks until
+// read. getUserMedia asks the player first; until they allow it, nothing is recorded.
+let mic = null;
+
+export function captureOpen(sampleRate) {
+    const Context = window.AudioContext || window.webkitAudioContext;
+    if (!Context || !navigator.mediaDevices?.getUserMedia) return 0;
+    let context;
+    try { context = new Context({ sampleRate }); } catch { context = new Context(); }
+    const state = { context, chunks: [], available: 0, recording: false, stream: null, node: null };
+    const resume = () => { if (context.state !== 'running') context.resume(); };
+    ['pointerup', 'touchend', 'keydown'].forEach(type => window.addEventListener(type, resume));
+    state.resume = resume;
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } }).then(stream => {
+        if (mic !== state) { stream.getTracks().forEach(t => t.stop()); return; }
+        state.stream = stream;
+        const source = context.createMediaStreamSource(stream);
+        const node = context.createScriptProcessor(1024, 1, 1);
+        node.onaudioprocess = e => {
+            if (!state.recording) return;
+            const input = e.inputBuffer.getChannelData(0), chunk = new Int16Array(input.length);
+            for (let i = 0; i < input.length; i++) chunk[i] = Math.max(-1, Math.min(1, input[i])) * 32767;
+            state.chunks.push(chunk);
+            state.available += chunk.length;
+            while (state.available > sampleRate * 2) state.available -= state.chunks.shift().length; // keep 2 s at most
+        };
+        source.connect(node);
+        node.connect(context.destination); // outputs silence; the node only runs when connected
+        state.node = node;
+        resume();
+    }, () => { state.denied = true; });
+    mic = state;
+    return context.sampleRate;
+}
+
+export function captureRecord(on) { if (mic) { mic.recording = on; if (on) mic.resume(); } }
+
+export function captureAvailable() { return mic ? mic.available : 0; }
+
+export function captureRead(view) {
+    if (!mic) return 0;
+    const out = new Int16Array(view.length / 2);
+    let n = 0;
+    while (n < out.length && mic.chunks.length) {
+        const chunk = mic.chunks[0], take = Math.min(chunk.length, out.length - n);
+        out.set(chunk.subarray(0, take), n);
+        n += take;
+        if (take === chunk.length) mic.chunks.shift(); else mic.chunks[0] = chunk.subarray(take);
+    }
+    mic.available -= n;
+    view.set(new Uint8Array(out.buffer, 0, n * 2));
+    return n;
+}
+
+export function captureClose() {
+    if (!mic) return;
+    ['pointerup', 'touchend', 'keydown'].forEach(type => window.removeEventListener(type, mic.resume));
+    mic.stream?.getTracks().forEach(t => t.stop());
+    mic.node?.disconnect();
+    mic.context.close();
+    mic = null;
+}

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-12-02.
+// Part of MNVTEngine. Last modified 2026-12-03.
 
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.JavaScript;
@@ -27,7 +27,7 @@ internal sealed partial class WebAudioOutput : IAudioOutput
     public static IAudioDevice CreateDevice(ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(logger);
-        return new MixingAudioDevice(new WebAudioOutput());
+        return new MixingAudioDevice(new WebAudioOutput()) { Capture = WebAudioCapture.Source };
     }
 
     private WebAudioOutput()
