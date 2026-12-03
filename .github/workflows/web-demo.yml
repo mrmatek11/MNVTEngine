@@ -49,7 +49,7 @@ jobs:
         shell: bash
         run: |
           sed -i '/\["networking"\] = "it uses UDP/d' src/Tooling/MNVTEngine.Build/WebExport.cs
-          git clone --depth 1 https://github.com/mrmatek11/Borealise ../Borealise
+          git clone --depth 1 --branch claude/bold-brahmagupta-s4w3c2 https://github.com/mrmatek11/Borealise ../Borealise
           scripts/mnvt.cmd build ../Borealise/Game/Borealise.Client --profile web --output Builds/web/borealise
 
       # On-screen buttons for phones (left, right, jump, pause), a demo-only page script.
