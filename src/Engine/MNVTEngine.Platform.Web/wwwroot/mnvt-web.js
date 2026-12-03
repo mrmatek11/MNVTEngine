@@ -5,12 +5,13 @@
 // The browser side of WebWindow (C#): DOM events queue here and WebWindow drains them once per frame (WebEvents.cs
 // lists the layout); requestAnimationFrame drives the frame loop.
 
-let canvas, textInput, wantsText = false, keys = new Map(), queue = [], pasted = null, running = false;
+let canvas, textInput, frameNow = null, wantsText = false, keys = new Map(), queue = [], pasted = null, running = false;
 
 const push = (...words) => { queue.push(...words); };
 
 /** Called from a touch's own event (Safari allows focus() only there): the phone keyboard follows the text field. */
 function syncKeyboard() {
+    if (!wantsText && frameNow) frameNow(performance.now());
     if (wantsText) textInput.focus({ preventScroll: true });
     else textInput.blur();
 }
@@ -47,6 +48,7 @@ export function init(canvasId, keyCodes) {
     canvas.addEventListener('pointerup', up);
     canvas.addEventListener('pointercancel', up); // a touch the browser took over (a system gesture) is released too
     canvas.addEventListener('pointermove', at);
+    canvas.addEventListener('touchend', syncKeyboard);
     canvas.addEventListener('contextmenu', e => e.preventDefault());
     // Safari on iOS ignores user-scalable=no: its own pinch and double-tap zoom are stopped here.
     ['gesturestart', 'gesturechange', 'dblclick'].forEach(type => document.addEventListener(type, e => e.preventDefault(), { passive: false }));
@@ -74,6 +76,7 @@ export function drain(view) {
 
 export function start(frame) {
     running = true;
+    frameNow = now => { if (running) frame(now); };
     const tick = now => { if (!running) return; frame(now); requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
 }
