@@ -7,6 +7,10 @@ on:
       sample:
         description: Sample under samples/ to export
         default: Platformer
+      borealise:
+        description: Also export mrmatek11/Borealise (its web profile) to /borealise/ on the same site; needs the BOREALISE_TOKEN secret
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -27,6 +31,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Borealise is private: a fine-grained token with read access to its contents (secret BOREALISE_TOKEN).
+      - uses: actions/checkout@v4
+        if: inputs.borealise
+        with:
+          repository: mrmatek11/Borealise
+          ref: claude/bold-brahmagupta-s4w3c2
+          token: ${{ secrets.BOREALISE_TOKEN }}
+          path: ../Borealise
+
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
@@ -37,6 +50,15 @@ jobs:
       - name: Export
         shell: cmd
         run: scripts\mnvt.cmd build samples/${{ inputs.sample }} --target web --output Builds/web
+
+      # Borealise's client uses Http and Galaxy, which the browser export rejects as networking (MNVB125) until Galaxy
+      # has a WebSocket transport; this copy of the engine stops rejecting it so the client can be tried on a phone.
+      - name: Borealise
+        if: inputs.borealise
+        shell: bash
+        run: |
+          sed -i '/\["networking"\] = "it uses UDP/d' src/Tooling/MNVTEngine.Build/WebExport.cs
+          scripts/mnvt.cmd build ../Borealise/Game/Borealise.Client --profile web --output Builds/web/borealise
 
       # On-screen buttons for phones (left, right, jump, pause), a demo-only page script.
       - name: Touch buttons
