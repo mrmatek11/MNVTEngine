@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-13.
+// Part of MNVTEngine. Last modified 2026-12-03.
 
 using System.Buffers;
 using System.Security.Cryptography;
@@ -15,7 +15,7 @@ internal sealed class PackageEntryStream : Stream
 {
     private readonly MnvtPackage _package;
     private readonly MnvtPackage.Entry _entry;
-    private readonly AesGcm? _aes;
+    private readonly PackageCipher? _aes;
     private readonly byte[] _stored;
     private readonly byte[] _decoded;
     private int _cachedChunk = -1;

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-12-03.
 
 using System.Diagnostics;
 using System.Security.Cryptography;
@@ -142,17 +142,16 @@ public sealed class MnvtPackage : IDisposable
 
                 dataKey = key.DeriveDataKey(header.AsSpan(PackageFormat.OffKeySalt, 32), info.PackageGuid);
                 index = new byte[storedIndex.Length];
-                try
+                using (var aes = PackageCipher.Create(dataKey))
                 {
-                    using var aes = new AesGcm(dataKey, PackageFormat.TagSize);
                     var decryptStarted = Stopwatch.GetTimestamp();
-                    aes.Decrypt(header.AsSpan(PackageFormat.OffIndexNonce, PackageFormat.NonceSize), storedIndex, header.AsSpan(PackageFormat.OffIndexTag, PackageFormat.TagSize), index,
-                        PackageFormat.IndexAssociatedData(info.PackageGuid, info.BuildId));
+                    if (!aes.TryDecrypt(header.AsSpan(PackageFormat.OffIndexNonce, PackageFormat.NonceSize), storedIndex, header.AsSpan(PackageFormat.OffIndexTag, PackageFormat.TagSize), index,
+                        PackageFormat.IndexAssociatedData(info.PackageGuid, info.BuildId)))
+                    {
+                        throw new PackageException(PackageError.WrongKey, $"'{Path.GetFileName(file)}' cannot be decrypted with key {PackageEncryptionKey.FormatId(info.KeyId)}: wrong key, or the package was modified.");
+                    }
+
                     statistics.AddDecrypt(Stopwatch.GetTimestamp() - decryptStarted);
-                }
-                catch (AuthenticationTagMismatchException ex)
-                {
-                    throw new PackageException(PackageError.WrongKey, $"'{Path.GetFileName(file)}' cannot be decrypted with key {PackageEncryptionKey.FormatId(info.KeyId)}: wrong key, or the package was modified.", ex);
                 }
             }
 
@@ -298,7 +297,7 @@ public sealed class MnvtPackage : IDisposable
 
     internal ref readonly Chunk ChunkAt(int chunk) => ref _chunks[chunk];
 
-    internal AesGcm? CreateAes() => _dataKey is null ? null : new AesGcm(_dataKey, PackageFormat.TagSize);
+    internal PackageCipher? CreateAes() => _dataKey is null ? null : PackageCipher.Create(_dataKey);
 
     internal void ReadStored(int chunk, byte[] stored)
     {
@@ -319,7 +318,7 @@ public sealed class MnvtPackage : IDisposable
     }
 
     /// <summary>Verifies (hash, then tag), decrypts and decompresses a chunk read by <see cref="ReadStored"/> into <paramref name="destination"/>.</summary>
-    internal void DecodeStored(int chunk, byte[] stored, Span<byte> destination, AesGcm? aes)
+    internal void DecodeStored(int chunk, byte[] stored, Span<byte> destination, PackageCipher? aes)
     {
         ref readonly var c = ref _chunks[chunk];
         var data = stored.AsSpan(0, c.StoredLength);
@@ -335,14 +334,10 @@ public sealed class MnvtPackage : IDisposable
 
         if (aes is not null)
         {
-            try
-            {
-                aes.Decrypt(_index.AsSpan(c.NonceOffset, PackageFormat.NonceSize), data, _index.AsSpan(c.TagOffset, PackageFormat.TagSize), data, PackageFormat.ChunkAssociatedData(PackageGuid, (uint)chunk));
-            }
-            catch (AuthenticationTagMismatchException ex)
+            if (!aes.TryDecrypt(_index.AsSpan(c.NonceOffset, PackageFormat.NonceSize), data, _index.AsSpan(c.TagOffset, PackageFormat.TagSize), data, PackageFormat.ChunkAssociatedData(PackageGuid, (uint)chunk)))
             {
                 Statistics.ChunkCorrupted();
-                throw new PackageException(PackageError.IntegrityFailure, $"Chunk {chunk} of '{Path.GetFileName(FilePath)}' fails authentication.", ex);
+                throw new PackageException(PackageError.IntegrityFailure, $"Chunk {chunk} of '{Path.GetFileName(FilePath)}' fails authentication.");
             }
 
             Statistics.AddDecrypt(Stopwatch.GetTimestamp() - verified);

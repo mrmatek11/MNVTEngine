@@ -25,6 +25,7 @@ internal static partial class Program
 
     private static async Task<int> Main()
     {
+        PackageCipher.Factory = (key, tagSize) => new BrowserPackageCipher(key, tagSize);
         using var hub = new LogHub().AddSink(new ConsoleLogSink()); // the browser's console
         using var loggerFactory = LoggerFactory.Create(builder => builder.SetMinimumLevel(LogLevel.Information).AddProvider(hub));
         GameLog.Factory = loggerFactory;
