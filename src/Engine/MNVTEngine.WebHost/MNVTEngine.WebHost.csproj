@@ -28,6 +28,7 @@
     <ProjectReference Include="..\MNVTEngine.Graphics.WebGL\MNVTEngine.Graphics.WebGL.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
     <ProjectReference Include="..\MNVTEngine.Platform.Web\MNVTEngine.Platform.Web.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
     <ProjectReference Include="..\MNVTEngine.Runtime\MNVTEngine.Runtime.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
+    <ProjectReference Include="..\MNVTEngine.Security\MNVTEngine.Security.csproj" GlobalPropertiesToRemove="$(MnvtGameProperties)" />
   </ItemGroup>
   <!-- The 2D modules, for development builds; an export references only its game's (ModuleBootstrap). -->
   <ItemGroup Condition="'$(MnvtBootstrap)' == ''">

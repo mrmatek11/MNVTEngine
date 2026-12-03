@@ -39,7 +39,7 @@ public static class WebExport
     public static IReadOnlySet<string> DesktopOnlyAssemblies { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
         "MNVTEngine.Audio.OpenAL", "MNVTEngine.Galaxy.Server", "MNVTEngine.GameAssemblies", "MNVTEngine.Graphics.Vulkan",
-        "MNVTEngine.Graphics.Vulkan.ShaderCompiler", "MNVTEngine.Security", "System.Security.Cryptography.ProtectedData",
+        "MNVTEngine.Graphics.Vulkan.ShaderCompiler",
     };
 
     public static bool IsWeb(BuildProfile profile) => (profile ?? throw new ArgumentNullException(nameof(profile))).Target == Target;

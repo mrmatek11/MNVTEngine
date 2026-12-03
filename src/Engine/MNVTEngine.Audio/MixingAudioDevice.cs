@@ -320,6 +320,11 @@ public class MixingAudioDevice : IAudioDevice
     /// <summary>Mixes the next frames into <paramref name="stereo"/> (interleaved, overwritten). The output's thread.</summary>
     public void Render(Span<float> stereo)
     {
+        if (!System.Runtime.CompilerServices.RuntimeFeature.IsMultithreadingSupported)
+        {
+            PumpStreams(ref _pumpBlock);
+        }
+
         var started = System.Diagnostics.Stopwatch.GetTimestamp();
         lock (_lock)
         {
@@ -375,6 +380,7 @@ public class MixingAudioDevice : IAudioDevice
     private readonly CancellationTokenSource _streamerStop = new();
     private readonly AutoResetEvent _streamerWake = new(false);
     private Thread? _streamer;
+    private short[] _pumpBlock = [];
     private long _underruns;
 
     /// <summary>Seconds of decoded audio kept ahead of each streamed voice.</summary>
@@ -399,7 +405,7 @@ public class MixingAudioDevice : IAudioDevice
     private ClipStream StartStream(ClipStream stream)
     {
         _clipStreams.Add(stream); // under the lock (from ClipVoice.Play)
-        if (_streamer is null)
+        if (_streamer is null && System.Runtime.CompilerServices.RuntimeFeature.IsMultithreadingSupported)
         {
             _streamer = new Thread(StreamLoop) { IsBackground = true, Name = "MNVT audio streaming", Priority = ThreadPriority.AboveNormal };
             _streamer.Start();
@@ -419,29 +425,33 @@ public class MixingAudioDevice : IAudioDevice
         var token = _streamerStop.Token;
         while (!token.IsCancellationRequested)
         {
-            ClipStream[] work;
-            lock (_lock)
-            {
-                work = [.. _clipStreams];
-            }
+            PumpStreams(ref block);
+            WaitHandle.WaitAny([_streamerWake, token.WaitHandle], 10);
+        }
+    }
 
-            foreach (var stream in work)
+    private void PumpStreams(ref short[] block)
+    {
+        ClipStream[] work;
+        lock (_lock)
+        {
+            work = [.. _clipStreams];
+        }
+
+        foreach (var stream in work)
+        {
+            if (stream.Closed)
             {
-                if (stream.Closed)
+                stream.Source?.Dispose();
+                lock (_lock)
                 {
-                    stream.Source?.Dispose();
-                    lock (_lock)
-                    {
-                        _clipStreams.Remove(stream);
-                    }
-
-                    continue;
+                    _clipStreams.Remove(stream);
                 }
 
-                Fill(stream, ref block);
+                continue;
             }
 
-            WaitHandle.WaitAny([_streamerWake, token.WaitHandle], 10);
+            Fill(stream, ref block);
         }
     }
 
