@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-12-02.
+// Part of MNVTEngine. Last modified 2026-12-03.
 //
 // The browser side of WebWindow (C#): DOM events queue here and WebWindow drains them once per frame (WebEvents.cs
 // lists the layout); requestAnimationFrame drives the frame loop.
@@ -23,8 +23,13 @@ export function init(canvasId, keyCodes) {
     textInput = document.createElement('input');
     Object.assign(textInput, { type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: false, ariaHidden: 'true' });
     textInput.setAttribute('autocorrect', 'off');
-    textInput.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:16px;pointer-events:none'; // 16px: Safari zooms smaller fields
+    textInput.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:16px;pointer-events:none'; // 16px: Safari zooms smaller fields
     document.body.appendChild(textInput);
+    // Safari still scrolls toward a focused field and keeps the offset after the keyboard closes: half the screen black.
+    const unscroll = () => { if (window.scrollX || window.scrollY) window.scrollTo(0, 0); };
+    textInput.addEventListener('blur', unscroll);
+    window.visualViewport?.addEventListener('resize', unscroll);
+    window.visualViewport?.addEventListener('scroll', unscroll);
     keyCodes.forEach((code, i) => { if (code) keys.set(code, i); });
     const gameKey = e => !e.ctrlKey && !e.metaKey && !['F5', 'F11', 'F12'].includes(e.code);
     window.addEventListener('keydown', e => {
