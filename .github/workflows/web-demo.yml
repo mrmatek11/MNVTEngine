@@ -7,6 +7,10 @@ on:
       sample:
         description: Sample under samples/ to export
         default: Platformer
+      borealise:
+        description: Also export mrmatek11/Borealise (its web profile) to /borealise/ on the same site; from the borealise-site branch
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -37,6 +41,18 @@ jobs:
       - name: Export
         shell: cmd
         run: scripts\mnvt.cmd build samples/${{ inputs.sample }} --target web --output Builds/web
+
+      # Borealise's built web site, committed to the borealise-site branch of this repository (it is private: its own
+      # workflow builds it, see Borealise/.github/workflows/web-probe.yml).
+      - uses: actions/checkout@v4
+        if: inputs.borealise
+        with:
+          ref: borealise-site
+          path: Builds/web/borealise
+      - name: Borealise
+        if: inputs.borealise
+        shell: bash
+        run: rm -rf Builds/web/borealise/.git
 
       # On-screen buttons for phones (left, right, jump, pause), a demo-only page script.
       - name: Touch buttons
