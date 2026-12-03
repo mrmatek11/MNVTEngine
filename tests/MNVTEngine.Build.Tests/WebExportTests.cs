@@ -32,7 +32,8 @@ public sealed class WebExportTests : IDisposable
 
         Assert.Contains("new global::MNVTEngine.AudioModule(null, logger)", source, StringComparison.Ordinal);
         Assert.DoesNotContain("OpenAL", source, StringComparison.Ordinal);
-        Assert.DoesNotContain(props.Descendants("ProjectReference"), r => ((string)r.Attribute("Include")!).Contains("OpenAL", StringComparison.Ordinal) || ((string)r.Attribute("Include")!).Contains("Voice", StringComparison.Ordinal));
+        Assert.DoesNotContain(props.Descendants("ProjectReference"), r => ((string)r.Attribute("Include")!).Contains("OpenAL", StringComparison.Ordinal));
+        Assert.Contains(props.Descendants("ProjectReference"), r => ((string)r.Attribute("Include")!).Contains("MNVTEngine.Audio.Voice", StringComparison.Ordinal));
         Assert.Equal(["MNVTEngine.Audio", "Newtonsoft.Json"], props.Descendants("TrimmerRootAssembly").Select(r => (string)r.Attribute("Include")!));
         Assert.Contains(props.Descendants("Compile"), c => (string?)c.Attribute("Remove") == "GameComponents.cs");
         Assert.Empty(props.Descendants("PublishAot"));

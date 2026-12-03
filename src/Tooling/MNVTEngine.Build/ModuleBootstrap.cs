@@ -54,7 +54,7 @@ public static class ModuleBootstrap
     /// <summary>The browser's versions: audio has no OpenAL there (it plays silently until browser audio exists).</summary>
     private static readonly Dictionary<string, Entry> BrowserEntries = new(StringComparer.Ordinal)
     {
-        ["audio"] = new("new global::MNVTEngine.AudioModule(null, logger)", ["MNVTEngine.Audio"]),
+        ["audio"] = new("new global::MNVTEngine.AudioModule(null, logger)", ["MNVTEngine.Audio", "MNVTEngine.Audio.Voice"]),
     };
 
     private static Entry For(string id, bool browser) => browser && BrowserEntries.TryGetValue(id, out var entry) ? entry : Entries[id];
