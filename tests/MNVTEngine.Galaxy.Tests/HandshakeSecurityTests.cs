@@ -79,7 +79,7 @@ public sealed class HandshakeSecurityTests
         using var server = new GalaxyServer();
         server.Start(0, maxClients: 8, identity: null, transport: serverTransport);
 
-        using ECDiffieHellman keyExchange = SessionCrypto.CreateKeyExchange(out byte[] publicKey);
+        using KeyAgreement keyExchange = SessionCrypto.CreateKeyExchange(out byte[] publicKey);
         byte[] request = new byte[GalaxyConstants.MaxDatagramSize];
         int length = HandshakePackets.BuildConnectRequest(request, publicKey, cookie: []);
         clientTransport.Send(request.AsSpan(0, length), serverAddress);

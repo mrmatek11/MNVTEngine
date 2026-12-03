@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-24.
+// Part of MNVTEngine. Last modified 2026-12-03.
 
 using MNVTEngine.Galaxy.Security;
 
@@ -16,6 +16,10 @@ public sealed class GameServerOptions
     /// <summary>UDP port to listen on. 0 lets the OS choose (useful in tests).</summary>
     public int Port { get; set; } = 7777;
 
+    /// <summary>TCP port of a plain WebSocket listener for clients without UDP (browsers); 0 (the default) turns it
+    /// off. Browsers on https need wss: put a TLS proxy in front of it.</summary>
+    public int WebSocketPort { get; set; }
+
     /// <summary>Maximum number of connected clients. Further connection attempts are refused as server-full.</summary>
     public int MaxClients { get; set; } = 64;
 
@@ -30,6 +34,11 @@ public sealed class GameServerOptions
         if (Port is < 0 or > 65535)
         {
             throw new ArgumentOutOfRangeException(nameof(Port), Port, "Port must be between 0 and 65535.");
+        }
+
+        if (WebSocketPort is < 0 or > 65535)
+        {
+            throw new ArgumentOutOfRangeException(nameof(WebSocketPort), WebSocketPort, "WebSocketPort must be between 0 and 65535.");
         }
 
         if (MaxClients < 1)

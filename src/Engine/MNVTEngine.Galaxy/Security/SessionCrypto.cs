@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-24.
+// Part of MNVTEngine. Last modified 2026-12-03.
 
 using System.Buffers.Binary;
 using System.Security.Cryptography;
@@ -12,7 +12,7 @@ namespace MNVTEngine.Galaxy.Security;
 /// is exchanged per connection; the shared secret is run through HKDF into two AES-GCM keys (one per direction) and
 /// two nonce salts, so the two directions never share a (key, nonce) pair. Every payload datagram is sealed with
 /// AES-GCM — encrypted and authenticated, with the clear header as associated data — and the receiver rejects
-/// replays. All primitives are from the .NET base class library; this defines no cryptography of its own.
+/// replays. The primitives come from <see cref="CryptoBackend"/>; this defines no cryptography of its own.
 /// </summary>
 internal sealed class SessionCrypto : IDisposable
 {
@@ -20,8 +20,8 @@ internal sealed class SessionCrypto : IDisposable
     private const int NonceSize = 12;
     private const int SaltSize = 4;
 
-    private readonly AesGcm _send;
-    private readonly AesGcm _receive;
+    private readonly Aead _send;
+    private readonly Aead _receive;
     private readonly byte[] _sendSalt;
     private readonly byte[] _receiveSalt;
     private readonly ReplayWindow _replay = new();
@@ -29,35 +29,33 @@ internal sealed class SessionCrypto : IDisposable
 
     private SessionCrypto(byte[] sendKey, byte[] receiveKey, byte[] sendSalt, byte[] receiveSalt)
     {
-        _send = new AesGcm(sendKey, TagSize);
-        _receive = new AesGcm(receiveKey, TagSize);
+        _send = CryptoBackend.CreateAead(sendKey, TagSize);
+        _receive = CryptoBackend.CreateAead(receiveKey, TagSize);
         _sendSalt = sendSalt;
         _receiveSalt = receiveSalt;
     }
 
     /// <summary>Generates an ephemeral key pair for one connection. The caller sends <paramref name="publicKey"/>
     /// in the handshake and keeps the returned key exchange to derive the shared keys.</summary>
-    public static ECDiffieHellman CreateKeyExchange(out byte[] publicKey)
+    public static KeyAgreement CreateKeyExchange(out byte[] publicKey)
     {
-        var ecdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
-        publicKey = ecdh.PublicKey.ExportSubjectPublicKeyInfo();
-        return ecdh;
+        var keys = CryptoBackend.CreateKeyAgreement();
+        publicKey = keys.PublicKey;
+        return keys;
     }
 
     /// <summary>Derives the session keys from the local private key and the peer's public key. Both ends pass the
     /// client and server public keys in the same order, so they derive the same material.</summary>
-    public static SessionCrypto Derive(ECDiffieHellman local, ReadOnlySpan<byte> peerPublicKey, ReadOnlySpan<byte> clientPublicKey, ReadOnlySpan<byte> serverPublicKey, bool isServer)
+    public static SessionCrypto Derive(KeyAgreement local, ReadOnlySpan<byte> peerPublicKey, ReadOnlySpan<byte> clientPublicKey, ReadOnlySpan<byte> serverPublicKey, bool isServer)
     {
-        using var peer = ECDiffieHellman.Create();
-        peer.ImportSubjectPublicKeyInfo(peerPublicKey, out _);
-        byte[] shared = local.DeriveRawSecretAgreement(peer.PublicKey);
+        byte[] shared = local.Agree(peerPublicKey);
 
         byte[] salt = new byte[clientPublicKey.Length + serverPublicKey.Length];
         clientPublicKey.CopyTo(salt);
         serverPublicKey.CopyTo(salt.AsSpan(clientPublicKey.Length));
 
         Span<byte> material = stackalloc byte[(32 * 2) + (SaltSize * 2)];
-        HKDF.DeriveKey(HashAlgorithmName.SHA256, shared, material, salt, "MNVTEngine.Galaxy v1"u8);
+        CryptoBackend.DeriveKey(shared, material, salt, "MNVTEngine.Galaxy v1"u8);
         CryptographicOperations.ZeroMemory(shared);
 
         byte[] keyC2S = material[..32].ToArray();
@@ -103,11 +101,7 @@ internal sealed class SessionCrypto : IDisposable
         int bodyLength = sealedData.Length - TagSize;
         ReadOnlySpan<byte> ciphertext = sealedData[..bodyLength];
         ReadOnlySpan<byte> tag = sealedData.Slice(bodyLength, TagSize);
-        try
-        {
-            _receive.Decrypt(nonce, ciphertext, tag, plaintext[..bodyLength], associatedData);
-        }
-        catch (AuthenticationTagMismatchException)
+        if (!_receive.TryDecrypt(nonce, ciphertext, tag, plaintext[..bodyLength], associatedData))
         {
             return false;
         }

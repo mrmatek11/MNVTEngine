@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-30.
+// Part of MNVTEngine. Last modified 2026-12-03.
 
 using System.Diagnostics;
 using System.Net;
@@ -38,10 +38,10 @@ public sealed partial class GalaxyClient : IDisposable
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private readonly List<Message> _inbound = [];
 
-    private UdpTransport? _transport;
-    private DatagramReceiver? _receiver;
+    private ITransport? _transport;
+    private IDatagramSource? _receiver;
     private IPEndPoint? _server;
-    private ECDiffieHellman? _keyExchange;
+    private KeyAgreement? _keyExchange;
     private byte[] _clientPublicKey = [];
     private byte[] _pinnedServerKey = [];
     private byte[] _cookie = [];
@@ -93,19 +93,53 @@ public sealed partial class GalaxyClient : IDisposable
     /// <summary>Begins connecting to <paramref name="host"/>:<paramref name="port"/>. Pass the server's pinned
     /// identity public key (<see cref="GalaxyIdentity.PublicKey"/>) to require the server to prove it — the connection
     /// is refused if the signature or key does not match, which defeats a man-in-the-middle. Returns false if the host
-    /// cannot be resolved.</summary>
+    /// cannot be resolved. In a browser, which has no UDP, this connects over WebSocket instead: <c>wss://host:port/</c>
+    /// (<c>ws://</c> for this machine), see <see cref="Connect(Uri, ReadOnlySpan{byte})"/>.</summary>
     public bool Connect(string host, int port, ReadOnlySpan<byte> pinnedServerKey = default)
     {
         ArgumentNullException.ThrowIfNull(host);
+        if (OperatingSystem.IsBrowser())
+        {
+            var local = host == "localhost" || (IPAddress.TryParse(host, out var address) && IPAddress.IsLoopback(address));
+            return Connect(new UriBuilder(local ? "ws" : "wss", host, port, "/").Uri, pinnedServerKey);
+        }
+
         if (!TryResolve(host, port, out IPEndPoint? server))
         {
             return false;
         }
 
         Reset();
-        _transport = new UdpTransport();
-        _transport.Bind(new IPEndPoint(IPAddress.IPv6Any, 0));
-        _receiver = new DatagramReceiver(_transport, _clock, _logger);
+        var transport = new UdpTransport();
+        transport.Bind(new IPEndPoint(IPAddress.IPv6Any, 0));
+        _transport = transport;
+        _receiver = new DatagramReceiver(transport, _clock, _logger);
+        Begin(server!, pinnedServerKey);
+        return true;
+    }
+
+    /// <summary>Begins connecting over WebSocket (<c>ws://</c> or <c>wss://</c>) to a server that listens for it
+    /// (<see cref="Transport.WebSocketServerTransport"/>): the same handshake, encryption and messages as over UDP, one
+    /// datagram per WebSocket message. For platforms without UDP (browsers), or networks that block it.</summary>
+    public bool Connect(Uri address, ReadOnlySpan<byte> pinnedServerKey = default)
+    {
+        ArgumentNullException.ThrowIfNull(address);
+        if (!address.IsAbsoluteUri || address.Scheme is not ("ws" or "wss"))
+        {
+            throw new ArgumentException("A WebSocket address (ws:// or wss://) is required.", nameof(address));
+        }
+
+        Reset();
+        var server = new IPEndPoint(IPAddress.TryParse(address.Host, out var ip) ? ToV6(ip) : IPAddress.IPv6None, address.Port);
+        var transport = new WebSocketClientTransport(address, server, _clock);
+        _transport = transport;
+        _receiver = transport;
+        Begin(server, pinnedServerKey);
+        return true;
+    }
+
+    private void Begin(IPEndPoint server, ReadOnlySpan<byte> pinnedServerKey)
+    {
         _server = server;
         _pinnedServerKey = pinnedServerKey.ToArray();
         _cookie = [];
@@ -115,7 +149,6 @@ public sealed partial class GalaxyClient : IDisposable
         State = GalaxyClientState.Connecting;
         _connectStartedMs = _clock.ElapsedMilliseconds;
         _lastConnectSendMs = _connectStartedMs - ConnectResendMilliseconds; // So the first Tick sends immediately.
-        return true;
     }
 
     private void BuildConnectRequest()

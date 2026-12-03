@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-30.
+// Part of MNVTEngine. Last modified 2026-12-03.
 
 using System.Diagnostics;
 using System.Net;
@@ -70,7 +70,8 @@ public abstract class GameServer : IDisposable
             throw new InvalidOperationException("The server is already running.");
         }
 
-        IPEndPoint local = _server.Start(_options.Port, _options.MaxClients, _options.Identity);
+        IPEndPoint local = _server.Start(_options.Port, _options.MaxClients, _options.Identity,
+            _options.WebSocketPort > 0 ? new MNVTEngine.Galaxy.Transport.UdpWebSocketTransport(_options.WebSocketPort) : null);
         _running = true;
         Guard(OnStarted, "OnStarted");
         return local;

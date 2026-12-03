@@ -44,6 +44,7 @@
     <!-- .mnvtpack compression (pure managed, MIT): Zstandard for the Balanced/Small profiles, LZ4 for Fast. Chosen by
          measurement, see docs/architecture/virtual-filesystem.md. -->
     <PackageVersion Include="ZstdSharp.Port" Version="0.8.6" />
+    <PackageVersion Include="BouncyCastle.Cryptography" Version="2.6.2" />
     <PackageVersion Include="K4os.Compression.LZ4" Version="1.3.8" />
     <!-- Samples and tests -->
     <PackageVersion Include="Microsoft.Extensions.Logging" Version="10.0.14" />

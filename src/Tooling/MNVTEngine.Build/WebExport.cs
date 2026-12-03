@@ -16,7 +16,7 @@ public static class WebExport
 {
     public const string Target = "browser-wasm";
 
-    /// <summary>Modules that cannot run in a browser: 3D rendering, native code (CEF, ImGui), UDP networking.</summary>
+    /// <summary>Modules that cannot run in a browser: 3D rendering, native code (CEF, ImGui).</summary>
     public static IReadOnlyDictionary<string, string> UnsupportedModules { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["world.3d"] = "3D rendering needs the Vulkan backend",
@@ -27,7 +27,6 @@ public static class WebExport
         ["browser.audio"] = "the embedded browser (CEF) is native code",
         ["browser.2d"] = "the embedded browser (CEF) is native code",
         ["browser.3d"] = "the embedded browser (CEF) is native code",
-        ["networking"] = "it uses UDP sockets, which browsers do not have",
         ["devtools"] = "the debug UI (ImGui) is native code",
     };
 

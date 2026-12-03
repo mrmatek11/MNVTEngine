@@ -49,8 +49,12 @@ Modules a browser cannot run fail the build with `MNVB125`:
 
 - `world.3d`, `particles.3d`, `physics.3d`, `terrain`: 3D needs the Vulkan backend.
 - `browser*`: the embedded browser (CEF) is native code.
-- `networking`: UDP sockets do not exist in browsers.
 - `devtools`: ImGui is native code. Debug builds leave it out for this target.
+
+`networking` works: browsers have no UDP, so `GalaxyClient.Connect(host, port)` connects over WebSocket instead
+(`wss://host:port/`, `ws://` for this machine). The server listens for it with `GameServerOptions.WebSocketPort`
+(plain ws; put a TLS proxy in front of it for wss). Galaxy's encryption runs in the browser on BouncyCastle's managed
+P-256, HKDF and AES-GCM, so the protocol is the same as over UDP.
 
 The validator also checks the site:
 

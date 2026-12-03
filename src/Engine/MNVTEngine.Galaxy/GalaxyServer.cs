@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-30.
+// Part of MNVTEngine. Last modified 2026-12-03.
 
 using System.Diagnostics;
 using System.Net;
@@ -267,7 +267,7 @@ public sealed partial class GalaxyServer : IDisposable
 
     private void AcceptConnection(IPEndPoint remote, byte[] clientPublicKey, long now)
     {
-        using ECDiffieHellman keyExchange = SessionCrypto.CreateKeyExchange(out byte[] serverPublicKey);
+        using KeyAgreement keyExchange = SessionCrypto.CreateKeyExchange(out byte[] serverPublicKey);
         SessionCrypto crypto;
         try
         {

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-29.
+// Part of MNVTEngine. Last modified 2026-12-03.
 
 using System.Buffers;
 using System.Collections.Concurrent;
@@ -13,12 +13,18 @@ namespace MNVTEngine.Galaxy.Transport;
 /// <summary>A datagram taken off the socket, with when it arrived on the receiver's clock. Its buffer is pooled.</summary>
 internal readonly record struct ReceivedDatagram(byte[] Buffer, int Length, IPEndPoint Remote, long ArrivedMs);
 
+/// <summary>Where a client takes its received datagrams from, in arrival order.</summary>
+internal interface IDatagramSource : IDisposable
+{
+    bool TryTake(out ReceivedDatagram datagram);
+}
+
 /// <summary>
 /// Reads a transport on a background thread and stamps each datagram with when it arrived, so a game client that pumps
 /// once per frame still measures the round trip of the network, not of its frame rate. The caller drains
 /// <see cref="TryTake"/> on its own thread; nothing else runs here. Stop it (<see cref="Dispose"/>) before disposing the transport.
 /// </summary>
-internal sealed partial class DatagramReceiver : IDisposable
+internal sealed partial class DatagramReceiver : IDatagramSource
 {
     private const int PollMilliseconds = 10; // how long Dispose may wait for the thread
     private const int MaxQueued = 1024;      // a stalled caller (a loading frame) drops what UDP would have dropped
