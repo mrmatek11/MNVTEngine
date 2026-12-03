@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-12-02.
+// Part of MNVTEngine. Last modified 2026-12-03.
 //
 // What .NET in the browser cannot do itself: ECDSA signature checks (Web Crypto, which needs https or localhost).
 
@@ -47,3 +47,17 @@ export function audioClose() {
     audio.context.close();
     audio = null;
 }
+
+export function storageKeys(prefix) {
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) { const key = localStorage.key(i); if (key.startsWith(prefix)) keys.push(key); }
+    return keys;
+}
+
+export function storageGet(key) { return localStorage.getItem(key) ?? ''; }
+
+export function storageSet(key, value) {
+    try { localStorage.setItem(key, value); return true; } catch { return false; }
+}
+
+export function storageRemove(key) { localStorage.removeItem(key); }

@@ -12,7 +12,7 @@ internal static class HostModules
     public static IReadOnlyList<IEngineModule> Create(Microsoft.Extensions.Logging.ILogger logger) =>
     [
         new World2D.Rendering.World2DModule(),
-        new AudioModule(WebAudioOutput.CreateDevice, logger),
+        new AudioModule(MNVTEngine.WebHost.WebAudioOutput.CreateDevice, logger),
         new ScriptingModule(),
         new UI.UIModule(),
         new Physics2DModule(),

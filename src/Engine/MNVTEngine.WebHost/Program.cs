@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Norbert Podbiegły (Norelock) <https://github.com/notnorelock>
 // SPDX-License-Identifier: MIT
-// Part of MNVTEngine. Last modified 2026-11-28.
+// Part of MNVTEngine. Last modified 2026-12-03.
 
 using System.Reflection;
 using System.Runtime.InteropServices.JavaScript;
@@ -39,6 +39,7 @@ internal static partial class Program
             using var http = new HttpClient { BaseAddress = new Uri(JSHost.GlobalThis.GetPropertyAsJSObject("document")!.GetPropertyAsString("baseURI")!) };
             var package = await WebContent.DownloadAsync(http, signer).ConfigureAwait(true);
             content = package.OpenContent(WebContent.Directory, new PackageOpenOptions());
+            WebStorage.Start(package.Name);
             HostLog.Starting(logger, package.Name, package.Profile, package.EngineVersion, package.Target);
         }
         catch (Exception ex) when (ex is SerializationException or IOException or InvalidDataException or FormatException or ArgumentException or HttpRequestException or JSException)
